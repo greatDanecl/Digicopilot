@@ -195,7 +195,9 @@ def parse_sheet(df, period, role):
         elif pos in ['INS', 'INST', 'IOA']: pg = 'Instructor'
 
         vac  = sum(1 for s in sched if any(w in s.upper() for w in ['VACAC','VACAO','VACAP','VACAS']))
-        med  = sum(1 for s in sched if any(w in s.upper() for w in ['LM','LICM','LICMED']))
+        med  = sum(1 for s in sched if s.strip().upper() in ('LICEN','LM','LICM','LICMED'))
+        # Otras ausencias: permiso sin goce, sindical, matrimonio, postnatal, LQUIN (15 dias), permiso especial
+        otras = sum(1 for s in sched if s.strip().upper() in ('PERSG','SINDI','MATRI','PPNAC','LQUIN','PERM','PERFA'))
         lib  = sum(1 for s in sched if s in ['LIBRE','FINDE'])
         sim  = sum(1 for s in sched if 'SIM' in s.upper())
         total_days = len([s for s in sched if s not in ['nan','NaT','','None']])
@@ -217,7 +219,7 @@ def parse_sheet(df, period, role):
             'period': period, 'role': role, 'code': code, 'name': name,
             'pos': pos, 'pos_group': pg, 'base': base,
             'block_h': blk_h, 'duty_h': duty_h, 'credits_h': cred_h,
-            'libre_days': lib, 'vac_days': vac, 'med_days': med, 'sim_days': sim,
+            'libre_days': lib, 'vac_days': vac, 'med_days': med, 'otras_aus_days': otras, 'sim_days': sim,
             'exclude_from_avg': excl,
             'turnos': turnos,
             'vuelos_prog': vuelos_prog,
@@ -287,7 +289,7 @@ def build_dataset():
                 'period': r['period'], 'code': r['code'], 'name': r['name'],
                 'pos': r['pos'], 'pos_group': r['pos_group'], 'base': r['base'],
                 'libre_days': r['libre_days'], 'vac_days': r['vac_days'],
-                'med_days': r['med_days'], 'sim_days': r['sim_days'],
+                'med_days': r['med_days'], 'otras_aus_days': r['otras_aus_days'], 'sim_days': r['sim_days'],
                 'exclude_from_avg': r['exclude_from_avg'],
                 'block_h_programmed': None, 'duty_h_programmed': None, 'credits_h_programmed': None,
                 'block_h_actual':     None, 'duty_h_actual':     None, 'credits_h_actual':     None,
