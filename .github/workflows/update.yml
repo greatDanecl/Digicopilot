@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'data/**.xlsx'
+      - 'parser.py'
+      - '.github/workflows/update.yml'
   workflow_dispatch:
 
 permissions:
