@@ -439,28 +439,30 @@ def build_js_group():
     )
     p5 = (
         "\nfunction renderGroupCharts(group) {\n"
-        "  const gData = PERIODS.map(p => {\n"
-        "    const active = groupActivePilots(group, p);\n"
-        "    const vals = active.map(r=>r.block_h_actual||r.block_h_programmed||0).filter(v=>v>0);\n"
-        "    return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;\n"
-        "  });\n"
-        "  const nData = PERIODS.map(p => groupActivePilots(group, p).length);\n"
+        "  const avg = (act, key) => { const v = act.map(r=>r[key]||0).filter(x=>x>0); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };\n"
+        "  const acts = PERIODS.map(p => groupActivePilots(group, p));\n"
+        "  const progData = acts.map(a => avg(a,'block_h_programmed'));\n"
+        "  const efData   = acts.map(a => avg(a,'block_h_actual'));\n"
+        "  const nProg = acts.map(a => a.filter(r=>(r.block_h_programmed||0)>0).length);\n"
+        "  const nEf   = acts.map(a => a.filter(r=>(r.block_h_actual||0)>0).length);\n"
         "  const ctx = document.getElementById('groupBlockChart').getContext('2d');\n"
         "  if (groupChartInst) groupChartInst.destroy();\n"
         "  groupChartInst = new Chart(ctx, {\n"
         "    type:'line',\n"
         "    data:{ labels:PERIODS.map(p=>PERIOD_LABELS[p]||p), datasets:[\n"
-        "      { label:'Block Hours prom.', data:gData, borderColor:'#671E77',\n"
+        "      { label:'Programado', data:progData, borderColor:'#9B7FB5', borderDash:[6,4],\n"
+        "        backgroundColor:'rgba(155,127,181,.08)', borderWidth:2.5, tension:.3, fill:false, spanGaps:true,\n"
+        "        pointBackgroundColor:'#FFFFFF', pointBorderColor:'#9B7FB5', pointBorderWidth:2, pointStyle:'rectRot', pointRadius:5, pointHoverRadius:7 },\n"
+        "      { label:'Efectuado', data:efData, borderColor:'#671E77',\n"
         "        backgroundColor(c){return makeGrad(ctx,c.chart.chartArea,'rgba(103,30,119,.18)','rgba(103,30,119,.01)');},\n"
-        "        borderWidth:2.5, tension:.35, fill:true, spanGaps:true,\n"
+        "        borderWidth:2.5, tension:.3, fill:true, spanGaps:false,\n"
         "        pointBackgroundColor:'#671E77', pointRadius:5, pointHoverRadius:7 }\n"
         "    ]},\n"
         "    options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},\n"
-        "      plugins:{ legend:{display:false}, tooltip:{ ...TOOLTIP_DEFAULTS,\n"
+        "      plugins:{ legend:{display:true,position:'top',align:'end',labels:{usePointStyle:true,boxWidth:8,color:'#4A3560',font:{size:11,family:\"'DM Mono',monospace\"}}}, tooltip:{ ...TOOLTIP_DEFAULTS,\n"
         "        callbacks:{\n"
         "          title(i){ return PERIOD_LABELS[PERIODS[i[0].dataIndex]]||PERIODS[i[0].dataIndex]; },\n"
-        "          label(i){ if(!i.raw)return null; return '  Block Hours prom.: '+i.raw.toFixed(1)+'h'; },\n"
-        "          afterBody(i){ const n=nData[i[0].dataIndex]; return n?['  Pilotos activos: '+n]:[]; }\n"
+        "          label(i){ if(i.raw==null)return null; const n=(i.datasetIndex===0?nProg:nEf)[i.dataIndex]; return '  '+i.dataset.label+': '+i.raw.toFixed(1)+'h  ('+n+' pilotos)'; }\n"
         "        }\n"
         "      }},\n"
         "      scales:{\n"
@@ -1260,7 +1262,7 @@ def build_html(CSS, JS, LOGO_B64=""):
         '        <!-- ── GROUP VIEW ── -->\n'
         '        <div id="groupSection" style="display:none;flex-direction:column;gap:14px">\n'
         '          <div class="card">\n'
-        '            <div class="card-head"><div><div class="card-title">Block Hours promedio \u00b7 Evoluci\u00f3n del cargo</div><div class="card-sub">Excluye pilotos con ausencias >5 d\u00edas en el mes</div></div></div>\n'
+        '            <div class="card-head"><div><div class="card-title">Block Hours promedio por cargo \u00b7 Programado vs Efectuado</div><div class="card-sub">Excluye pilotos con ausencias >5 d\u00edas en el mes</div></div></div>\n'
         '            <div class="chart-wrap"><canvas id="groupBlockChart"></canvas></div>\n'
         '          </div>\n'
         '          <div class="card">\n'
