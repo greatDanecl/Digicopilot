@@ -197,11 +197,11 @@ def parse_sheet(df, period, role):
         vac  = sum(1 for s in sched if any(w in s.upper() for w in ['VACAC','VACAO','VACAP','VACAS']))
         med  = sum(1 for s in sched if s.strip().upper() in ('LICEN','LM','LICM','LICMED'))
         # Otras ausencias: permiso sin goce, sindical, matrimonio, postnatal, LQUIN (15 dias), permiso especial
-        otras = sum(1 for s in sched if s.strip().upper() in ('PERSG','SINDI','MATRI','PPNAC','LQUIN','PERM','PERFA'))
+        otras = sum(1 for s in sched if s.strip().upper() in ('PERSG','SINDI','MATRI','PPNAC','LQUIN','PERM','PERFA','FVUEL','LIM','OUT','CSERV'))
         lib  = sum(1 for s in sched if s in ['LIBRE','FINDE'])
         sim  = sum(1 for s in sched if 'SIM' in s.upper())
         total_days = len([s for s in sched if s not in ['nan','NaT','','None']])
-        excl = ((vac + med) / max(total_days, 1)) > 0.35 or blk_h < 5
+        excl = (vac + med + otras) >= 5 or blk_h < 5
 
         sched_counts = count_schedule(df, pilot_row, role)
         if role == 'programmed':
@@ -377,7 +377,7 @@ def build_js_group():
         "    r.pos_group === group &&\n"
         "    r.period === period &&\n"
         "    (r.block_h_actual || r.block_h_programmed || 0) > 0 &&\n"
-        "    (r.vac_days + r.med_days) <= 5\n"
+        "    (r.vac_days + r.med_days + (r.otras_aus_days||0)) < 5\n"
         "  );\n"
         "}\n"
     )
@@ -435,7 +435,7 @@ def build_js_group():
         "  tbl += '</tbody></table>';\n"
         "  document.getElementById('groupTableWrap').innerHTML = tbl;\n"
         "  const excNote = document.getElementById('groupExclNote');\n"
-        "  if(nExcl>0){ excNote.style.display='flex'; excNote.querySelector('span').textContent=nExcl+' piloto(s) excluido(s) del c\u00e1lculo por ausencias >5 d\u00edas en el mes.'; }\n"
+        "  if(nExcl>0){ excNote.style.display='flex'; excNote.querySelector('span').textContent=nExcl+' piloto(s) excluido(s) del c\u00e1lculo por ausencias de 5 o m\u00e1s d\u00edas en el mes.'; }\n"
         "  else excNote.style.display='none';\n"
         "}\n"
     )
@@ -1264,7 +1264,7 @@ def build_html(CSS, JS, LOGO_B64=""):
         '        <!-- ── GROUP VIEW ── -->\n'
         '        <div id="groupSection" style="display:none;flex-direction:column;gap:14px">\n'
         '          <div class="card">\n'
-        '            <div class="card-head"><div><div class="card-title">Block Hours promedio por cargo \u00b7 Programado vs Efectuado</div><div class="card-sub">Excluye pilotos con ausencias >5 d\u00edas en el mes</div></div></div>\n'
+        '            <div class="card-head"><div><div class="card-title">Block Hours promedio por cargo \u00b7 Programado vs Efectuado</div><div class="card-sub">Excluye pilotos con ausencias de 5 o m\u00e1s d\u00edas en el mes</div></div></div>\n'
         '            <div class="chart-wrap"><canvas id="groupBlockChart"></canvas></div>\n'
         '          </div>\n'
         '          <div class="card">\n'
